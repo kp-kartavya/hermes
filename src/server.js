@@ -1,0 +1,37 @@
+const net = require("net");
+const banner = require("./utils/banner");
+const { parseCommand, executeCommand } = require("./core");
+const logger = require("./utils/logger")("server");
+
+const server = net.createServer();
+const host = "0.0.0.0";
+const port = 6380;
+
+// Handle incoming connections
+server.on("connection", (socket) => {
+  // Log new connection
+  socket.on("data", (data) => {
+    let response;
+    try {
+      const { command, args } = parseCommand(data);
+
+      response = executeCommand(command, args);
+    } catch (error) {
+      logger.error(`Connection error: ${error}`);
+      response = `-ERR unknown command\r\n`;
+    }
+
+    socket.write(response);
+  });
+
+  socket.on("end", () => {
+    logger.log("Client disconnected");
+  });
+});
+
+// Start the server
+server.listen(port, host, () => {
+  banner({ host, port });
+
+  logger.log(`Server listening on ${host}:${port}`);
+});

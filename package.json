@@ -1,0 +1,13 @@
+{
+  "name": "mini-redis",
+  "version": "1.0.0",
+  "description": "A lightweight Redis-like in-memory key-value store built using Node.js.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node tests/server.test.js"
+  },
+  "keywords": [],
+  "author": "Kartavya Pandey",
+  "license": "MIT"
+}
