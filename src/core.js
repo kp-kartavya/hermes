@@ -127,8 +127,16 @@ const commandHandlers = {
 
     return `:${newValue}\r\n`;
   },
-  PING: () => "+PONG\r\n",
-  ECHO: (args) => `+${args[0]}\r\n`,
+  PING: (args) => {
+    if (args.length === 0) return "+PONG\r\n";
+    if (args.length === 1) return `$${args[0].length}\r\n${args[0]}\r\n`;
+
+    return "-Error wrong number of arguments for 'PING' command\r\n";
+  },
+  ECHO: (args) => {
+    if (args.length === 1) return `$${args[0].length}\r\n${args[0]}\r\n`;
+    return "-ERR wrong number of arguments for 'echo' command\r\n";
+  },
 };
 
 const executeCommand = (command, args) => {
