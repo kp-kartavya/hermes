@@ -1,0 +1,183 @@
+const { parseSetArgs, applyExpiry } = require("./helper");
+const logger = require("./logger");
+const { store, expireTime, checkExpiry } = require("./store");
+
+const evaluateSet = (args) => {
+  if (args.length < 2)
+    return "-Error wrong number of arguments for 'SET' command\r\n";
+
+  const [key, value] = args;
+  const options = parseSetArgs(args);
+  if (options.error) return options.error;
+  const exists = key in store;
+
+  if (options.nx && exists) return "$-1\r\n";
+  if (options.xx && !exists) return "$-1\r\n";
+
+  store[key] = { type: "string", value };
+  applyExpiry(key, options);
+
+  return "+OK\r\n";
+};
+
+const evaluateGet = (args) => {
+  if (args.length < 1)
+    return "-Error wrong number of arguments for 'GET' command\r\n";
+
+  const [key] = args;
+  if (checkExpiry(key) || !(key in store) || store[key].type !== "string") {
+    return "$-1\r\n";
+  }
+
+  const value = store[key].value;
+
+  return `$${value.length}\r\n${value}\r\n`;
+};
+
+const evaluateDelete = (args) => {
+  if (args.length < 1)
+    return "-Error wrong number of arguments for 'DEL' command\r\n";
+
+  let deletedCount = 0;
+
+  // Iterate over each key to delete
+  args.forEach((key) => {
+    if (checkExpiry(key)) return;
+
+    if (key in store) {
+      delete store[key];
+      delete expireTime[key];
+      deletedCount++;
+    }
+  });
+
+  return `:${deletedCount}\r\n`;
+};
+
+const evaluateExpire = (args) => {
+  if (args.length < 2)
+    return "-Error wrong number of arguments for 'EXPIRE' command\r\n";
+
+  const [key, seconds] = args;
+  if (!(key in store) || isNaN(seconds)) {
+    return ":0\r\n";
+  }
+
+  expireTime[key] = Date.now() + parseInt(seconds, 10) * 1000;
+
+  return ":1\r\n";
+};
+
+const evaluateTTL = (args) => {
+  if (args.length < 1)
+    return "-Error wrong number of arguments for 'TTL' command\r\n";
+
+  const [key] = args;
+
+  // Check if key has expired and remove it
+  if (checkExpiry(key)) {
+    return ":-2\r\n";
+  }
+
+  if (!(key in store)) {
+    return ":-2\r\n";
+  }
+
+  if (!expireTime[key]) {
+    return ":-1\r\n";
+  }
+
+  const ttl = Math.floor((expireTime[key] - Date.now()) / 1000);
+
+  if (ttl < 0) {
+    return ":-2\r\n";
+  }
+  return `:${ttl}\r\n`;
+};
+
+const evaluateIncr = (args) => {
+  if (args.length < 1)
+    return "-Error wrong number of arguments for 'INCR' command\r\n";
+
+  const [key] = args;
+  if (checkExpiry(key) || !(key in store)) {
+    store[key] = { type: "string", value: "1" };
+    return ":1\r\n";
+  }
+
+  const currentValue = parseInt(store[key].value, 10);
+  if (isNaN(currentValue)) {
+    return "-Error value is not an integer or out of range\r\n";
+  }
+
+  const newValue = currentValue + 1;
+  store[key].value = newValue.toString();
+
+  return `:${newValue}\r\n`;
+};
+
+const evaluateDecr = (args) => {
+  if (args.length < 1)
+    return "-Error wrong number of arguments for 'DECR' command\r\n";
+
+  const [key] = args;
+  if (checkExpiry(key) || !(key in store)) {
+    store[key] = { type: "string", value: "-1" };
+    return ":-1\r\n";
+  }
+
+  const currentValue = parseInt(store[key].value, 10);
+  if (isNaN(currentValue)) {
+    return "-Error value is not an integer or out of range\r\n";
+  }
+
+  const newValue = currentValue - 1;
+  store[key].value = newValue.toString();
+
+  return `:${newValue}\r\n`;
+};
+
+const evaluatePing = (args) => {
+  if (args.length === 0) return "+PONG\r\n";
+  if (args.length === 1) return `$${args[0].length}\r\n${args[0]}\r\n`;
+
+  return "-Error wrong number of arguments for 'PING' command\r\n";
+};
+
+const evaluateEcho = (args) => {
+  if (args.length === 1) return `$${args[0].length}\r\n${args[0]}\r\n`;
+  return "-ERR wrong number of arguments for 'echo' command\r\n";
+};
+
+const evaluateKeys = (args) => {
+  if (args.length !== 1)
+    return "-ERR wrong number of arguments for 'KEYS' command\r\n";
+
+  const pattern = args[0];
+  const regex = new RegExp(
+    `^${pattern.replace(/\./g, "\\.").replace(/\*/g, ".*").replace(/\?/g, ".")}$`,
+  );
+
+  const matchingKeys = Object.keys(store).filter((key) => regex.test(key));
+
+  // Construct the Redis array response
+  let response = `*${matchingKeys.length}\r\n`;
+  matchingKeys.forEach((key) => {
+    response += `$${key.length}\r\n${key}\r\n`;
+  });
+
+  return response;
+};
+
+module.exports = {
+  evaluateSet,
+  evaluateGet,
+  evaluateDelete,
+  evaluateExpire,
+  evaluateTTL,
+  evaluateIncr,
+  evaluateDecr,
+  evaluatePing,
+  evaluateEcho,
+  evaluateKeys,
+};
