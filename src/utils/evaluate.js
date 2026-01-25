@@ -169,6 +169,49 @@ const evaluateKeys = (args) => {
   return response;
 };
 
+// LPUSH key value [value ...] -> pushes values to the head of the list
+const evaluateLPUSH = (args) => {
+  if (args.length < 2)
+    return "-Error wrong number of arguments for 'lpush' command\r\n";
+
+  const [key, ...values] = args;
+  if (!(key in store)) {
+    store[key] = { type: "list", value: [] };
+  }
+
+  if (store[key].type !== "list") {
+    return "-Error key is not of list type\r\n";
+  }
+
+  store[key].value.unshift(...values);
+
+  return `:${store[key].value.length}\r\n`;
+};
+
+// LRANGE key start end -> returns elements in the specified range
+const evaluateLRANGE = (args) => {
+  if (args.length < 3)
+    return "-Error wrong number of arguments for 'lrange' command\r\n";
+
+  const [key, start, end] = args;
+
+  if (checkExpiry(key) || !(key in store) || store[key].type !== "list")
+    return "$-1\r\n";
+
+  const list = store[key].value;
+  const startIndex = parseInt(start, 10);
+  const endIndex = parseInt(end, 10);
+  const range = list.slice(startIndex, endIndex + 1);
+
+  let response = `*${range.length}\r\n`;
+
+  range.forEach((item) => {
+    response += `$${item.length}\r\n${item}\r\n`;
+  });
+
+  return response;
+};
+
 module.exports = {
   evaluateSet,
   evaluateGet,
@@ -180,4 +223,6 @@ module.exports = {
   evaluatePing,
   evaluateEcho,
   evaluateKeys,
+  evaluateLPUSH,
+  evaluateLRANGE,
 };

@@ -4,7 +4,7 @@ const { parseCommand, executeCommand } = require("./core");
 const logger = require("./utils/logger")("server");
 
 const server = net.createServer();
-const host = "0.0.0.0";
+const host = "127.0.0.1";
 const port = 6380;
 
 // Handle incoming connections
