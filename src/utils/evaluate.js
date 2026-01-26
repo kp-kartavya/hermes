@@ -170,6 +170,7 @@ const evaluateKeys = (args) => {
 };
 
 // LPUSH key value [value ...] -> pushes values to the head of the list
+// lpush list value1 value2 value3 -> list = [value3, value2, value1]
 const evaluateLPUSH = (args) => {
   if (args.length < 2)
     return "-ERR wrong number of arguments for 'lpush' command\r\n";
@@ -212,6 +213,8 @@ const evaluateLRANGE = (args) => {
   return response;
 };
 
+// RPUSH key value [value ...] -> pushes values to the tail of the list
+// rpush list value1 value2 value3 -> list = [value1, value2, value3]
 const evaluateRPUSH = (args) => {
   if (args.length < 2)
     return "-ERR wrong number of arguments for 'rpush' command\r\n";
@@ -226,6 +229,7 @@ const evaluateRPUSH = (args) => {
   return `:${store[key].value.length}\r\n`;
 };
 
+// LPOP key -> pops an element from the head of the list
 const evaluateLPOP = (args) => {
   if (args.length < 1)
     return "-ERR wrong number of arguments for 'lpop' command\r\n";
@@ -244,6 +248,7 @@ const evaluateLPOP = (args) => {
   return `$${value.length}\r\n${value}\r\n`;
 };
 
+// RPOP key -> removes and returns the last element of the list
 const evaluateRPOP = (args) => {
   if (args.length < 1)
     return "-ERR wrong number of arguments for 'rpop' command\r\n";
