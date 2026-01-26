@@ -172,7 +172,7 @@ const evaluateKeys = (args) => {
 // LPUSH key value [value ...] -> pushes values to the head of the list
 const evaluateLPUSH = (args) => {
   if (args.length < 2)
-    return "-Error wrong number of arguments for 'lpush' command\r\n";
+    return "-ERR wrong number of arguments for 'lpush' command\r\n";
 
   const [key, ...values] = args;
   if (!(key in store)) {
@@ -180,7 +180,7 @@ const evaluateLPUSH = (args) => {
   }
 
   if (store[key].type !== "list") {
-    return "-Error key is not of list type\r\n";
+    return "-ERR WRONGTYPE of key\r\n";
   }
 
   store[key].value.unshift(...values);
@@ -191,7 +191,7 @@ const evaluateLPUSH = (args) => {
 // LRANGE key start end -> returns elements in the specified range
 const evaluateLRANGE = (args) => {
   if (args.length < 3)
-    return "-Error wrong number of arguments for 'lrange' command\r\n";
+    return "-ERR wrong number of arguments for 'lrange' command\r\n";
 
   const [key, start, end] = args;
 
@@ -212,6 +212,57 @@ const evaluateLRANGE = (args) => {
   return response;
 };
 
+const evaluateRPUSH = (args) => {
+  if (args.length < 2)
+    return "-ERR wrong number of arguments for 'rpush' command\r\n";
+
+  const [key, ...values] = args;
+  if (!(key in store)) store[key] = { type: "list", value: [] };
+
+  if (store[key].type !== "list") return "-ERR WRONGTYPE of key\r\n";
+
+  store[key].value.push(...values);
+
+  return `:${store[key].value.length}\r\n`;
+};
+
+const evaluateLPOP = (args) => {
+  if (args.length < 1)
+    return "-ERR wrong number of arguments for 'lpop' command\r\n";
+
+  const [key] = args;
+
+  if (
+    checkExpiry(key) ||
+    !(key in store) ||
+    store[key].type !== "list" ||
+    store[key].value.length === 0
+  )
+    return "$-1\r\n";
+  const value = store[key].value.shift();
+
+  return `$${value.length}\r\n${value}\r\n`;
+};
+
+const evaluateRPOP = (args) => {
+  if (args.length < 1)
+    return "-ERR wrong number of arguments for 'rpop' command\r\n";
+
+  const [key] = args;
+
+  if (
+    checkExpiry(key) ||
+    !(key in store) ||
+    store[key].type !== "list" ||
+    store[key].value.length === 0
+  )
+    return "$-1\r\n";
+
+  const value = store[key].value.pop();
+
+  return `$${value.length}\r\n${value}\r\n`;
+};
+
 module.exports = {
   evaluateSet,
   evaluateGet,
@@ -225,4 +276,7 @@ module.exports = {
   evaluateKeys,
   evaluateLPUSH,
   evaluateLRANGE,
+  evaluateRPUSH,
+  evaluateLPOP,
+  evaluateRPOP,
 };

@@ -11,7 +11,10 @@ const {
   evaluateEcho,
   evaluateKeys,
   evaluateLPUSH,
+  evaluateRPUSH,
   evaluateLRANGE,
+  evaluateLPOP,
+  evaluateRPOP,
 } = require("./utils/evaluate");
 
 const commandHandlers = {
@@ -27,6 +30,9 @@ const commandHandlers = {
   KEYS: evaluateKeys,
   LPUSH: evaluateLPUSH,
   LRANGE: evaluateLRANGE,
+  RPUSH: evaluateRPUSH,
+  LPOP: evaluateLPOP,
+  RPOP: evaluateRPOP,
 };
 
 const executeCommand = (command, args) => {

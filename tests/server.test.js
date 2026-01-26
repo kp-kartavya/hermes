@@ -159,3 +159,86 @@ test("should DECR a key and error cases", async () => {
     "-Error value is not an integer or out of range\r\n",
   );
 });
+
+test("should return error for LRANGE invalid key", async () => {
+  const errorResponse1 = await sendCommand("lrange list1");
+  assert.strictEqual(
+    errorResponse1,
+    "-ERR wrong number of arguments for 'lrange' command\r\n",
+  );
+
+  const errorResponse2 = await sendCommand("lrange list1 0 4");
+  assert.strictEqual(errorResponse2, "$-1\r\n");
+});
+
+test("should LPUSH for a key, error cases and LRANGE", async () => {
+  const lpusheResponse = await sendCommand("lpush list1 el1");
+  assert.strictEqual(lpusheResponse, ":1\r\n");
+
+  const lrangeResponse = await sendCommand("lrange list1 0 0");
+  assert.strictEqual(lrangeResponse, "*1\r\n$3\r\nel1\r\n");
+
+  const errorResponse1 = await sendCommand("lpush foo");
+  assert.strictEqual(
+    errorResponse1,
+    "-ERR wrong number of arguments for 'lpush' command\r\n",
+  );
+
+  await sendCommand("set foo bar");
+  const errorResponse2 = await sendCommand("lpush foo one");
+  assert.strictEqual(errorResponse2, "-ERR WRONGTYPE of key\r\n");
+});
+
+test("should RPUSH for a key, error cases and LRANGE", async () => {
+  const rpushResponse = await sendCommand("rpush list2 el");
+  assert.strictEqual(rpushResponse, ":1\r\n");
+
+  const lrengeResponse = await sendCommand("lrange list2 0 0");
+  assert.strictEqual(lrengeResponse, "*1\r\n$2\r\nel\r\n");
+
+  const errorResponse1 = await sendCommand("rpush list2");
+  assert.strictEqual(
+    errorResponse1,
+    "-ERR wrong number of arguments for 'rpush' command\r\n",
+  );
+});
+
+test("should LPOP for a key, error cases and LRANGE", async () => {
+  const lpopResponse = await sendCommand("lpop list3");
+  assert.strictEqual(lpopResponse, "$-1\r\n");
+
+  await sendCommand("lpush list3 el1");
+  await sendCommand("lpush list3 el2");
+
+  const lRangeResponse = await sendCommand("lrange list3 0 1");
+  assert.strictEqual(lRangeResponse, "*2\r\n$3\r\nel2\r\n$3\r\nel1\r\n");
+
+  const lpopResponse2 = await sendCommand("lpop list3");
+  assert.strictEqual(lpopResponse2, "$3\r\nel2\r\n");
+
+  const errorResponse = await sendCommand("lpop");
+  assert.strictEqual(
+    errorResponse,
+    "-ERR wrong number of arguments for 'lpop' command\r\n",
+  );
+});
+
+test("should RPOP for a key, error cases and LRANGE", async () => {
+  const rpopResponse1 = await sendCommand("rpop list4");
+  assert.strictEqual(rpopResponse1, "$-1\r\n");
+
+  await sendCommand("lpush list4 el1");
+  await sendCommand("lpush list4 el2");
+
+  const lrangeResponse1 = await sendCommand("lrange list4 0 1");
+  assert.strictEqual(lrangeResponse1, "*2\r\n$3\r\nel2\r\n$3\r\nel1\r\n");
+
+  const rpopResponse2 = await sendCommand("rpop list4");
+  assert.strictEqual(rpopResponse2, "$3\r\nel1\r\n");
+
+  const errorResponse = await sendCommand("rpop");
+  assert.strictEqual(
+    errorResponse,
+    "-ERR wrong number of arguments for 'rpop' command\r\n",
+  );
+});
