@@ -1,6 +1,7 @@
 const net = require("net");
 const banner = require("./utils/banner");
-const { parseCommand, executeCommand } = require("./core");
+const { init, parseCommand, executeCommand } = require("./core");
+const persistence = require("./persistence");
 const logger = require("./utils/logger")("server");
 
 const server = net.createServer();
@@ -25,13 +26,14 @@ server.on("connection", (socket) => {
   });
 
   socket.on("end", () => {
-    logger.log("Client disconnected");
+    logger.info("Client disconnected");
   });
 });
 
 // Start the server
 server.listen(port, host, () => {
   banner({ host, port });
-
-  logger.log(`Server listening on ${host}:${port}`);
+  persistence.ensureDataDir();
+  init();
+  logger.info(`Server listening on ${host}:${port}`);
 });

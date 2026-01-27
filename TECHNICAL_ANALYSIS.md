@@ -625,7 +625,7 @@ server.on("connection", (socket) => {
   });
 
   socket.on("end", () => {
-    logger.log("Client disconnected");
+    logger.info("Client disconnected");
   });
 });
 ```

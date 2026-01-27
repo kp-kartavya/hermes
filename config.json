@@ -1,0 +1,18 @@
+{
+  "snapshot": false,
+  "snapshotInterval": 5000,
+  "description": "used for configuring snapshot settings. It determines if and how often snapshots are taken. Snapshot means saving the current state of the application at regular intervals",
+
+  "appendonly": true,
+  "aofCommands": [
+    "SET",
+    "DEL",
+    "EXPIRE",
+    "INCR",
+    "DECR",
+    "LPUSH",
+    "RPUSH",
+    "LPOP",
+    "RPOP"
+  ]
+}

@@ -1,0 +1,68 @@
+SET foo bar
+SET fooDel poorBar
+DEL fooDel
+SET fooExp expBar
+EXPIRE fooExp 1
+SET fooT expT
+EXPIRE fooT 5
+SET fooT 5
+DECR 
+RPUSH list2 el
+DECR fooD
+SET fooD 11
+INCR 
+INCR fooInvalid
+SET fooInvalid tada1
+INCR fooT
+SET fooInvalid tada1
+LPUSH foo
+LPUSH list1 el1
+RPUSH list2
+LPUSH foo one
+SET foo bar
+LPUSH list3 el2
+LPOP list3
+LPUSH list4 el2
+LPUSH list3 el1
+LPOP 
+RPOP list4
+RPOP list4
+LPOP list3
+DECR fooInvalid
+LPUSH list4 el1
+RPOP 
+SET foo bar
+SET fooDel poorBar
+DEL fooDel
+SET fooExp expBar
+EXPIRE fooExp 1
+SET fooT expT
+EXPIRE fooT 5
+SET foo bar
+SET fooInvalid tada1
+DECR fooD
+DECR 
+INCR fooT
+RPUSH list2
+LPOP list3
+SET fooInvalid tada1
+DECR fooInvalid
+SET fooT 5
+LPUSH list3 el2
+LPUSH foo
+LPUSH list1 el1
+SET fooD 11
+INCR fooInvalid
+LPUSH foo one
+INCR 
+LPUSH list3 el1
+LPOP list3
+RPUSH list2 el
+LPOP 
+LPUSH list4 el1
+RPOP list4
+LPUSH list4 el2
+RPOP list4
+RPOP 
+SET users::1 {"userPk":1,"username":"kartavya","firstName":"kartavya","lastName":"pandey","email":"kp@kp.com","role":"Admin"}
+EXPIRE users::1 600

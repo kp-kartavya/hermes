@@ -1,4 +1,6 @@
 const logger = require("./utils/logger")("core");
+const config = require("../config.json");
+const persistence = require("./persistence");
 const {
   evaluateSet,
   evaluateGet,
@@ -35,15 +37,28 @@ const commandHandlers = {
   RPOP: evaluateRPOP,
 };
 
-const executeCommand = (command, args) => {
-  logger.log(`Received command: ${command} with args: ${args}`);
+const executeCommand = (command, args, replayingFromAOF = false) => {
+  logger.info(
+    `Received command: ${command} with args: ${args} ${replayingFromAOF || "AOF"}`,
+  );
 
   const handler = commandHandlers[command];
-  if (!handler) {
-    return "-ERR unknown command\r\n";
+  if (!handler) return "-ERR unknown command\r\n";
+
+  const result = handler(args);
+
+  if (
+    config.appendonly &&
+    !replayingFromAOF &&
+    config.aofCommands.includes(command)
+  ) {
+    persistence
+      .appendAof(command, args)
+      .then(() => {})
+      .catch(logger.error);
   }
 
-  return handler(args);
+  return result;
 };
 
 // Function to parse Redis-like commands from client data
@@ -54,7 +69,7 @@ const parseCommand = (data) => {
     const parts = raw.split(/\s+/);
     const command = parts[0].toUpperCase();
     const args = parts.slice(1);
-    logger.log(`Parsed command: ${command} | Received data: ${raw}`);
+    logger.info(`Parsed command: ${command} | Received data: ${raw}`);
     return { command, args };
   }
 
@@ -67,12 +82,32 @@ const parseCommand = (data) => {
   const args = [];
   for (let i = 4; i < lines.length; i += 2) args.push(lines[i]); // Extract arguments
 
-  logger.log(`Parsed command: ${command} | Received data: ${lines}`);
+  logger.info(`Parsed command: ${command} | Received data: ${lines}`);
 
   return { command, args };
 };
 
+// This function initializes the core components of the application
+// including loading snapshots if enabled in the configuration
+// and setting up periodic snapshot saving.
+// It checks the configuration for snapshot settings and
+// uses the persistence module to load and save snapshots accordingly.
+const init = () => {
+  if (config.snapshot) {
+    logger.info("Persistence mode: 'snapshot'");
+    persistence.loadSnapshotSync();
+    setInterval(async () => {
+      await persistence.saveSnapshot();
+    }, config.snapshotInterval);
+  } else if (config.appendonly) {
+    logger.info("Persistence mode: 'append-only'");
+    persistence.replayAofSync(executeCommand);
+  } else {
+    logger.info("Persistence mode: 'in-memory'");
+  }
+};
 module.exports = {
+  init,
   parseCommand,
   executeCommand,
 };

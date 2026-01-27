@@ -11,7 +11,7 @@ const logger = (namespace = "app") => {
     `${new Date().toISOString()} [${level}] [${namespace}] ${message}`;
 
   return {
-    log: (message) => console.log(format("INFO", message)),
+    info: (message) => console.log(format("INFO", message)),
 
     warn: (message) => console.warn(format("WARN", message)),
 

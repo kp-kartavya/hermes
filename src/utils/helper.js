@@ -1,4 +1,4 @@
-const { expireTime } = require("./store");
+const { store, expireTime } = require("./store");
 
 const parseSetArgs = (args) => {
   let ex = null,
@@ -50,4 +50,13 @@ const applyExpiry = (key, options) => {
   if (options.px !== null) expireTime[key] = Date.now() + options.px;
 };
 
-module.exports = { parseSetArgs, applyExpiry };
+const ensureNotExpired = (key) => {
+  if (!expireTime[key]) return;
+
+  if (Date.now() > expireTime[key]) {
+    delete store[key];
+    delete expireTime[key];
+  }
+};
+
+module.exports = { parseSetArgs, applyExpiry, ensureNotExpired };

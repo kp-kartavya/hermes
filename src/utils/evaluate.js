@@ -1,5 +1,5 @@
-const { parseSetArgs, applyExpiry } = require("./helper");
-const logger = require("./logger");
+const { parseSetArgs, applyExpiry, ensureNotExpired } = require("./helper");
+const logger = require("./logger")("evaluate");
 const { store, expireTime, checkExpiry } = require("./store");
 
 const evaluateSet = (args) => {
@@ -8,13 +8,17 @@ const evaluateSet = (args) => {
 
   const [key, value] = args;
   const options = parseSetArgs(args);
-  if (options.error) return options.error;
-  const exists = key in store;
 
+  if (options.error) return options.error;
+  ensureNotExpired(key);
+
+  const exists = key in store;
   if (options.nx && exists) return "$-1\r\n";
   if (options.xx && !exists) return "$-1\r\n";
 
   store[key] = { type: "string", value };
+
+  delete expireTime[key];
   applyExpiry(key, options);
 
   return "+OK\r\n";
@@ -25,9 +29,10 @@ const evaluateGet = (args) => {
     return "-Error wrong number of arguments for 'GET' command\r\n";
 
   const [key] = args;
-  if (checkExpiry(key) || !(key in store) || store[key].type !== "string") {
+  ensureNotExpired(key);
+
+  if (checkExpiry(key) || !(key in store) || store[key].type !== "string")
     return "$-1\r\n";
-  }
 
   const value = store[key].value;
 
@@ -59,11 +64,15 @@ const evaluateExpire = (args) => {
     return "-Error wrong number of arguments for 'EXPIRE' command\r\n";
 
   const [key, seconds] = args;
+  const ttl = parseInt(seconds, 10);
+
+  ensureNotExpired(key);
+
   if (!(key in store) || isNaN(seconds)) {
     return ":0\r\n";
   }
 
-  expireTime[key] = Date.now() + parseInt(seconds, 10) * 1000;
+  expireTime[key] = Date.now() + ttl * 1000;
 
   return ":1\r\n";
 };
@@ -74,25 +83,14 @@ const evaluateTTL = (args) => {
 
   const [key] = args;
 
-  // Check if key has expired and remove it
-  if (checkExpiry(key)) {
-    return ":-2\r\n";
-  }
+  ensureNotExpired(key);
 
-  if (!(key in store)) {
-    return ":-2\r\n";
-  }
-
-  if (!expireTime[key]) {
-    return ":-1\r\n";
-  }
+  if (!(key in store)) return ":-2\r\n";
+  if (!expireTime[key]) return ":-1\r\n";
 
   const ttl = Math.floor((expireTime[key] - Date.now()) / 1000);
 
-  if (ttl < 0) {
-    return ":-2\r\n";
-  }
-  return `:${ttl}\r\n`;
+  return ttl < 0 ? ":-2\r\n" : `:${ttl}\r\n`;
 };
 
 const evaluateIncr = (args) => {
@@ -100,20 +98,24 @@ const evaluateIncr = (args) => {
     return "-Error wrong number of arguments for 'INCR' command\r\n";
 
   const [key] = args;
+  ensureNotExpired(key);
+
   if (checkExpiry(key) || !(key in store)) {
     store[key] = { type: "string", value: "1" };
+    delete expireTime[key];
     return ":1\r\n";
   }
 
   const currentValue = parseInt(store[key].value, 10);
-  if (isNaN(currentValue)) {
+  if (store[key].type !== "string" || isNaN(currentValue)) {
     return "-Error value is not an integer or out of range\r\n";
   }
 
-  const newValue = currentValue + 1;
-  store[key].value = newValue.toString();
+  const val = parseInt(store[key].value, 10) + 1;
+  store[key].value = String(val);
+  delete expireTime[key];
 
-  return `:${newValue}\r\n`;
+  return `:${val}\r\n`;
 };
 
 const evaluateDecr = (args) => {
@@ -176,16 +178,13 @@ const evaluateLPUSH = (args) => {
     return "-ERR wrong number of arguments for 'lpush' command\r\n";
 
   const [key, ...values] = args;
-  if (!(key in store)) {
-    store[key] = { type: "list", value: [] };
-  }
+  ensureNotExpired(key);
 
-  if (store[key].type !== "list") {
-    return "-ERR WRONGTYPE of key\r\n";
-  }
+  if (!(key in store)) store[key] = { type: "list", value: [] };
+  if (store[key].type !== "list") return "-ERR WRONGTYPE of key\r\n";
 
   store[key].value.unshift(...values);
-
+  delete expireTime[key];
   return `:${store[key].value.length}\r\n`;
 };
 
