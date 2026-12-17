@@ -1,4 +1,4 @@
-# Mini Redis
+# Hermes — A lightweight, Redis-inspired in-memory data store.
 A lightweight Redis-like in-memory key-value store built from scratch using Node.js.
 This project was developed to understand how Redis works internally, including TCP communication, command parsing, data storage, key expiration, and persistence mechanisms.
 
